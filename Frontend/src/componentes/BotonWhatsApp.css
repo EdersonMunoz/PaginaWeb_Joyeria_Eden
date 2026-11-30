@@ -1,6 +1,6 @@
 /* Botón flotante de WhatsApp (Figma sprint4: círculo verde de 80 px, abajo a la derecha).
    Capas: z-index 1050 lo deja por encima del detalle de producto (900) y de los filtros
-   (1000), y por debajo de las notificaciones (1100), los modales (1200) y el comprobante (1250). */
+   (1000), y por debajo de las notificaciones (1100) y los modales (1200). */
 .boton-whatsapp {
   position: fixed;
   z-index: 1050;
@@ -15,6 +15,10 @@
   color: #fff;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+body:has(.comprobante-fondo) .boton-whatsapp {
+  z-index: 1260;
 }
 
 .boton-whatsapp:hover {
