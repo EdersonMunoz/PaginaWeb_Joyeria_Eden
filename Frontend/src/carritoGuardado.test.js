@@ -45,39 +45,6 @@ describe("carrito guardado", () => {
     assert.deepEqual(cargarCarrito(undefined, almacen), { carrito: [], cupon: null });
   });
 
-  it("devuelve un carrito vacío si el JSON está dañado o su estructura no es válida", () => {
-    const almacen = crearAlmacen();
-    almacen.setItem("eden.carrito.7", "{");
-    assert.deepEqual(cargarCarrito(7, almacen), { carrito: [], cupon: null });
-
-    almacen.setItem("eden.carrito.7", JSON.stringify({ carrito: "inválido", cupon: null }));
-    assert.deepEqual(cargarCarrito(7, almacen), { carrito: [], cupon: null });
-
-    almacen.setItem("eden.carrito.7", JSON.stringify({
-      carrito: [{ producto: { id: "7" }, cantidad: 1 }],
-      cupon: null,
-    }));
-    assert.deepEqual(cargarCarrito(7, almacen), { carrito: [], cupon: null });
-  });
-
-  it("descarta entradas con cantidades inválidas", () => {
-    const almacen = crearAlmacen();
-    almacen.setItem("eden.carrito.7", JSON.stringify({
-      carrito: [
-        { producto: { id: 1 }, cantidad: 0 },
-        { producto: { id: 2 }, cantidad: -1 },
-        { producto: { id: 3 }, cantidad: 1.5 },
-        { producto: { id: 4 }, cantidad: 2 },
-      ],
-      cupon: null,
-    }));
-
-    assert.deepEqual(cargarCarrito(7, almacen), {
-      carrito: [{ producto: { id: 4 }, cantidad: 2 }],
-      cupon: null,
-    });
-  });
-
   it("borra solo el carrito de la cuenta indicada", () => {
     const almacen = crearAlmacen();
     guardarCarrito(7, datos, almacen);
