@@ -4,12 +4,59 @@
 //     ?categoria=Anillos,Cadenas   (una o varias, separadas por coma)
 //     ?precioMin=150000&precioMax=4000000
 //     ?q=bright                    (busca en nombre, referencia, categoría y descripción)
+// GET /api/productos/mas-vendidos?limite=3
 // GET /api/productos/:id    detalle de un producto
 import { Router } from "express";
 import { ejecutar, SELECT_PRODUCTO, buscarProductoPorId, conUrlFoto } from "../baseDatos.js";
 import { CATEGORIAS } from "../validar.js";
 
 const router = Router();
+
+router.get("/mas-vendidos", async (req, res) => {
+  const limiteSolicitado = req.query.limite;
+  const limiteNumerico =
+    typeof limiteSolicitado === "string" && /^\d+$/.test(limiteSolicitado)
+      ? Number(limiteSolicitado)
+      : 3;
+  const limite =
+    Number.isInteger(limiteNumerico) && limiteNumerico >= 1 && limiteNumerico <= 10
+      ? limiteNumerico
+      : 3;
+
+  const { filas } = await ejecutar(`
+    SELECT p.id AS "id", p.ref AS "ref", p.nombre AS "nombre", p.precio AS "precio",
+           c.nombre AS "categoria", p.stock AS "stock", p.descripcion AS "descripcion",
+           p.imagen AS "imagen", p.estado AS "estado",
+           NVL(ventas.vendidas, 0) AS "vendidas"
+      FROM producto p
+      JOIN categoria c ON c.id = p.categoria_id
+      LEFT JOIN (
+        SELECT d.producto_id, SUM(d.cantidad) AS vendidas
+          FROM detalle_pedido d
+          JOIN pedido pe ON pe.id = d.pedido_id
+         WHERE pe.estado = 'Pagado'
+         GROUP BY d.producto_id
+      ) ventas ON ventas.producto_id = p.id
+     WHERE p.estado = 'Activo' AND p.stock > 0
+     ORDER BY NVL(ventas.vendidas, 0) DESC, p.id ASC`);
+
+  const productos = filas.map((fila) => ({
+    ...fila,
+    vendidas: Number.isFinite(Number(fila.vendidas)) ? Number(fila.vendidas) : 0,
+  }));
+  const vendidos = productos
+    .filter((producto) => producto.vendidas > 0)
+    .sort((a, b) => b.vendidas - a.vendidas || a.id - b.id);
+  const sinVentas = productos
+    .filter((producto) => producto.vendidas === 0)
+    .sort((a, b) => b.id - a.id);
+  const seleccionados = [
+    ...vendidos.slice(0, limite),
+    ...sinVentas.slice(0, Math.max(0, limite - vendidos.length)),
+  ];
+
+  res.json({ productos: seleccionados.map(conUrlFoto) });
+});
 
 router.get("/", async (req, res) => {
   const condiciones = [];

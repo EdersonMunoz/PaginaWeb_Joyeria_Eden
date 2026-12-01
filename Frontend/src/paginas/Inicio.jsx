@@ -2,6 +2,11 @@ import Encabezado from "../componentes/Encabezado";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import DetalleProducto from "../componentes/DetalleProducto";
+import { listarMasVendidos } from "../api";
+import {
+  accionTarjetaMasVendida,
+  formatearPrecioMasVendido,
+} from "../productosMasVendidos";
 import "./Inicio.css";
 import "../componentes/EncabezadoFigma.css";
 import "./InicioFigma.css";
@@ -13,12 +18,6 @@ import iconoCorazon from "../assets/iconossvg/iconocorazon2.svg";
 
 const normalizarTexto = (texto) =>
   texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-
-// En la tarjeta la marca va en su propia línea: "VALENTINO" / "Uomo Born in Roma"
-const quitarMarca = (nombre, marca) =>
-  normalizarTexto(nombre).startsWith(normalizarTexto(marca))
-    ? nombre.slice(marca.length).trim()
-    : nombre;
 
 const productosDestacados = [
   {
@@ -38,32 +37,12 @@ const productosDestacados = [
   },
 ];
 
-const productosMasVendidos = [
-  {
-    nombre: "Valentino Uomo Born in Roma",
-    marca: "VALENTINO",
-    imagen: "/productos/LocionValentino.jpg",
-    precio: "$789.900",
-  },
-  {
-    nombre: "Valentino Uomo Born in Roma",
-    marca: "VALENTINO",
-    imagen: "/productos/LocionValentino.jpg",
-    precio: "$789.900",
-  },
-  {
-    nombre: "Valentino Uomo Born in Roma",
-    marca: "VALENTINO",
-    imagen: "/productos/LocionValentino.jpg",
-    precio: "$789.900",
-  },
-];
-
 function Inicio({
   administrador = false,
   usuario = false,
   productos = [],
   carrito = [],
+  onAgregarCarrito,
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -71,6 +50,8 @@ function Inicio({
   const [busquedaAbierta, setBusquedaAbierta] = useState(false);
   const [consulta, setConsulta] = useState("");
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+  const [productosMasVendidos, setProductosMasVendidos] = useState([]);
+  const [errorMasVendidos, setErrorMasVendidos] = useState("");
   const sesionIniciada = administrador || usuario;
   const cerrarBusqueda = useCallback(() => {
     setBusquedaAbierta(false);
@@ -90,6 +71,34 @@ function Inicio({
     (total, item) => total + item.cantidad,
     0,
   );
+  const accionMasVendida = accionTarjetaMasVendida({
+    administrador,
+    usuario,
+    onAgregarCarrito,
+  });
+
+  useEffect(() => {
+    let vigente = true;
+    listarMasVendidos()
+      .then((respuesta) => {
+        if (!vigente) return;
+        if (respuesta.ok) {
+          setProductosMasVendidos(respuesta.productos ?? []);
+        } else {
+          setProductosMasVendidos([]);
+          setErrorMasVendidos("No pudimos cargar los más vendidos.");
+        }
+      })
+      .catch(() => {
+        if (!vigente) return;
+        setProductosMasVendidos([]);
+        setErrorMasVendidos("No pudimos cargar los más vendidos.");
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!location.state?.mensaje) return undefined;
@@ -110,6 +119,14 @@ function Inicio({
       document.body.style.overflow = overflowAnterior;
     };
   }, [productoSeleccionado]);
+
+  const manejarAccionMasVendido = (producto) => {
+    if (accionMasVendida === "agregar") {
+      onAgregarCarrito(producto, 1);
+    } else if (accionMasVendida === "detalle") {
+      setProductoSeleccionado(producto);
+    }
+  };
 
   return (
     <main
@@ -210,27 +227,53 @@ function Inicio({
           <strong><span>Los</span> más vendidos</strong>
         </h2>
         <div className="inicio-mas-vendidos-lista">
-          {productosMasVendidos.map((producto, indice) => (
+          {errorMasVendidos && (
+            <p role="status">{errorMasVendidos}</p>
+          )}
+          {productosMasVendidos.map((producto) => (
             <article
               className="inicio-tarjeta-mas-vendido"
-              key={`${producto.nombre}-${indice}`}
+              key={producto.id}
             >
-              <img
-                className="inicio-mas-vendido-imagen"
-                src={producto.imagen}
-                alt={producto.nombre}
-              />
-              <span className="inicio-mas-vendido-marca">{producto.marca}</span>
+              <button
+                className="inicio-mas-vendido-imagen-boton"
+                type="button"
+                aria-label={`Ver detalles de ${producto.nombre}`}
+                onClick={() => setProductoSeleccionado(producto)}
+              >
+                <img
+                  className="inicio-mas-vendido-imagen"
+                  src={producto.imagen}
+                  alt=""
+                />
+              </button>
               <span className="inicio-mas-vendido-descripcion">
-                <span className="inicio-mas-vendido-nombre">
-                  {quitarMarca(producto.nombre, producto.marca)}
-                </span>
-                <span className="inicio-mas-vendido-agregar">
+                <button
+                  className="inicio-mas-vendido-nombre"
+                  type="button"
+                  onClick={() => setProductoSeleccionado(producto)}
+                >
+                  {producto.nombre}
+                </button>
+                <button
+                  className="inicio-mas-vendido-agregar"
+                  type="button"
+                  aria-label={
+                    accionMasVendida === "agregar"
+                      ? `Agregar ${producto.nombre} al carrito`
+                      : accionMasVendida === "detalle"
+                        ? `Ver detalles de ${producto.nombre}`
+                        : `Compra no disponible para ${producto.nombre}`
+                  }
+                  onClick={() => manejarAccionMasVendido(producto)}
+                >
                   <img src={iconoMas} alt="" />
-                </span>
+                </button>
               </span>
               <span className="inicio-mas-vendido-pie">
-                <span className="inicio-mas-vendido-precio">{producto.precio}</span>
+                <span className="inicio-mas-vendido-precio">
+                  {formatearPrecioMasVendido(producto.precio)}
+                </span>
                 <span className="inicio-mas-vendido-favorito" aria-hidden="true">
                   <img src={iconoCorazon} alt="" />
                 </span>
@@ -244,6 +287,8 @@ function Inicio({
         <DetalleProducto
           producto={productoSeleccionado}
           vistaAdminSoloLectura={administrador}
+          onAgregarCarrito={onAgregarCarrito}
+          carrito={carrito}
           onCerrar={() => setProductoSeleccionado(null)}
         />
       )}
