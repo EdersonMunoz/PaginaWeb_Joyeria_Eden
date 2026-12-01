@@ -1,6 +1,7 @@
 // Lógica del carrito y compra (Sprint 3 · HE3-HU1 a HE3-HU6).
 // Son funciones puras (sin React ni navegador) para poder probarlas con `npm test`.
-// El carrito sigue viviendo en memoria en App.jsx: [{ producto, cantidad }].
+// App.jsx mantiene el carrito en memoria y lo persiste por cuenta en el navegador:
+// [{ producto, cantidad }].
 // Los valores oficiales (precios, descuento, total) los calcula el backend al pagar;
 // aquí solo se calcula lo que se muestra mientras el cliente arma el carrito.
 
