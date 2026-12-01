@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import * as api from "./api";
 import * as logicaCarrito from "./carrito";
+import { borrarCarrito, cargarCarrito, guardarCarrito } from "./carritoGuardado";
 import Inicio from "./paginas/Inicio";
 import InicioUsuario from "./paginas/InicioUsuario";
 import InicioAdmin from "./paginas/InicioAdmin";
@@ -33,8 +34,20 @@ function RedireccionRutaInicio({ destinoCliente }) {
   );
 }
 
+function obtenerIdClienteActual() {
+  const usuario = obtenerUsuario();
+  return String(usuario?.rol ?? "").toLowerCase() === "cliente"
+    ? usuario.id ?? null
+    : null;
+}
+
 function App() {
   const { pathname } = useLocation();
+  const [carritoInicial] = useState(() => {
+    const usuarioId = obtenerIdClienteActual();
+    return { usuarioId, ...cargarCarrito(usuarioId) };
+  });
+  const [usuarioCarritoId, setUsuarioCarritoId] = useState(carritoInicial.usuarioId);
   // Sprint 4 · HE4-HU1: el botón de WhatsApp es solo del cliente con sesión iniciada y
   // aparece en las pantallas que muestra el Figma (inicio, catálogo y carrito).
   const mostrarBotonWhatsApp =
@@ -43,21 +56,47 @@ function App() {
   // Los productos vienen de la base de datos Oracle a través del backend
   const [productos, setProductos] = useState([]);
   const [errorConexion, setErrorConexion] = useState("");
-  const [carrito, setCarrito] = useState([]);
-  // El cupón vive aquí (y no dentro de la página del carrito) para que no se pierda
-  // al ir al catálogo y volver: así siempre se refleja en el total.
-  const [cuponCarrito, setCuponCarrito] = useState(null);
+  const [carrito, setCarrito] = useState(carritoInicial.carrito);
+  // El cupón se conserva junto al carrito de la cuenta para mantener el total al navegar o recargar.
+  const [cuponCarrito, setCuponCarrito] = useState(carritoInicial.cupon);
   const carritoActual = useRef(carrito);
+  const [catalogoCargado, setCatalogoCargado] = useState(false);
+
+  const usuarioIdActual = obtenerIdClienteActual();
+  if (usuarioIdActual !== usuarioCarritoId) {
+    const guardado = cargarCarrito(usuarioIdActual);
+    const carritoDeCuenta = catalogoCargado
+      ? logicaCarrito.sincronizarCarrito(guardado.carrito, productos).carrito
+      : guardado.carrito;
+    setUsuarioCarritoId(usuarioIdActual);
+    setCarrito(carritoDeCuenta);
+    setCuponCarrito(guardado.cupon);
+  }
 
   useEffect(() => {
     carritoActual.current = carrito;
   }, [carrito]);
 
   useEffect(() => {
+    const usuarioId = obtenerIdClienteActual();
+    if (usuarioId === null || usuarioId !== usuarioCarritoId) return;
+
+    if (carrito.length === 0 && cuponCarrito === null) {
+      borrarCarrito(usuarioId);
+    } else {
+      guardarCarrito(usuarioId, { carrito, cupon: cuponCarrito });
+    }
+  }, [carrito, cuponCarrito, pathname, usuarioCarritoId]);
+
+  useEffect(() => {
     api.listarProductos().then((respuesta) => {
       if (respuesta.ok) {
+        setCatalogoCargado(true);
         setProductos(respuesta.productos);
         setErrorConexion("");
+        setCarrito((actual) =>
+          logicaCarrito.sincronizarCarrito(actual, respuesta.productos).carrito,
+        );
       } else {
         setErrorConexion(respuesta.mensaje ?? "No se pudo cargar el catálogo");
       }
@@ -119,7 +158,7 @@ function App() {
     return respuesta;
   };
 
-  // Sprint 3 · HE3-HU2: el carrito sigue en memoria; las reglas están en carrito.js
+  // Sprint 3 · HE3-HU2: las reglas del carrito están en carrito.js; App.jsx las conserva por cuenta.
   const agregarAlCarrito = (producto, cantidad = 1) => {
     setCarrito((actual) => logicaCarrito.agregarAlCarrito(actual, producto, cantidad));
   };
@@ -138,6 +177,7 @@ function App() {
     setProductos((actuales) => logicaCarrito.aplicarInventario(actuales, inventario));
     setCarrito([]);
     setCuponCarrito(null);
+    borrarCarrito(obtenerIdClienteActual());
   }, []);
 
   // Sprint 4 · HE4-HU4: "Volver a comprar" desde el historial. Consulta el pedido y el inventario
