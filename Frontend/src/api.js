@@ -122,6 +122,9 @@ const formularioProducto = (campos, archivo) => {
 export const listarProductos = () =>
   pedir("?estado=todos", {}, { publica: true });
 
+export const listarMasVendidos = () =>
+  pedir("/mas-vendidos?limite=3", {}, { publica: true });
+
 export const iniciarSesion = (identificador, password) =>
   pedirAutenticacion("/login", {
     method: "POST",

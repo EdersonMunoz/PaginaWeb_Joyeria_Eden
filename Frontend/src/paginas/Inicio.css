@@ -208,13 +208,34 @@
 }
 
 .inicio-mas-vendido-imagen {
+  display: block;
   width: 100%;
-  aspect-ratio: 1;
-  margin-bottom: 8px;
-  object-fit: contain;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  object-fit: cover;
   background: transparent;
   border-radius: 14px;
   transition: transform 180ms ease;
+}
+
+.inicio-mas-vendido-imagen-boton {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.inicio-mas-vendido-imagen-boton:focus-visible,
+.inicio-mas-vendido-nombre:focus-visible,
+.inicio-mas-vendido-agregar:focus-visible {
+  outline: 2px solid #1b4d3e;
+  outline-offset: 3px;
 }
 
 .inicio-mas-vendido-marca,
@@ -229,13 +250,29 @@
 }
 
 .inicio-mas-vendido-nombre {
+  display: -webkit-box;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 2.8em;
+  overflow: hidden;
   font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+button.inicio-mas-vendido-nombre {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
 }
 
 .inicio-mas-vendido-descripcion {
   display: flex;
-  min-height: 36px;
+  min-height: 2.8em;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -251,6 +288,9 @@
   justify-content: center;
   background: #1b4d3e;
   border-radius: 50%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
 }
 
 .inicio-mas-vendido-agregar img {
@@ -784,10 +824,18 @@
   }
 
   .inicio-mas-vendido-imagen {
-    width: 112px;
-    grid-row: 1 / 4;
+    width: 100%;
+    height: 100%;
     margin: 0;
     border-radius: 9px;
+  }
+
+  .inicio-mas-vendido-imagen-boton {
+    width: 112px;
+    height: 112px;
+    grid-row: 1 / 4;
+    align-self: start;
+    margin-bottom: 0;
   }
 
   .inicio-mas-vendido-marca,
@@ -802,7 +850,7 @@
   }
 
   .inicio-mas-vendido-descripcion {
-    min-height: 32px;
+    min-height: 2.8em;
     padding: 0;
   }
 
@@ -844,5 +892,34 @@
   .inicio-menu-pie a,
   .inicio-menu-pie button {
     font-size: 16px;
+  }
+}
+
+@media (min-width: 961px) {
+  .pagina-inicio.pagina-inicio-figma .inicio-mas-vendidos .inicio-mas-vendido-imagen-boton {
+    margin-bottom: calc(18 * var(--u));
+  }
+
+  .pagina-inicio.pagina-inicio-figma .inicio-mas-vendidos .inicio-mas-vendido-imagen {
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    margin: 0;
+    object-fit: cover;
+  }
+
+  .pagina-inicio.pagina-inicio-figma .inicio-mas-vendidos .inicio-mas-vendido-descripcion {
+    min-height: 3.1em;
+    align-items: center;
+    margin-top: 0;
+    padding: 0 calc(6 * var(--u)) 0 0;
+  }
+
+  .pagina-inicio.pagina-inicio-figma .inicio-mas-vendidos .inicio-mas-vendido-descripcion .inicio-mas-vendido-nombre {
+    min-height: 3.1em;
+    padding: 0 0 0 calc(12 * var(--u));
+  }
+
+  .pagina-inicio.pagina-inicio-figma .inicio-mas-vendidos .inicio-mas-vendido-agregar {
+    margin-top: 0;
   }
 }

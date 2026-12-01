@@ -198,7 +198,7 @@ function App() {
         />
         <Route
           path="/Usuario"
-          element={<RutaProtegida rol="cliente"><InicioUsuario productos={productos} carrito={carrito} /></RutaProtegida>}
+          element={<RutaProtegida rol="cliente"><InicioUsuario productos={productos} carrito={carrito} onAgregarCarrito={agregarAlCarrito} /></RutaProtegida>}
         />
         <Route
           path="/Admin"

@@ -405,6 +405,25 @@ export function instalarBaseFalsa(otrasConsultas) {
   usarEjecutorDePrueba(async (sql, datos) => {
     const adicional = await otrasConsultas?.(sql, datos);
     if (adicional) return adicional;
+    if (sql.includes('AS "vendidas"') && sql.includes("FROM producto p")) {
+      const pedidosPagados = new Set(
+        bd.pedidos.filter((pedido) => pedido.estado === "Pagado").map((pedido) => pedido.id),
+      );
+      return {
+        filas: bd.productos
+          .filter((producto) => producto.estado === "Activo" && producto.stock > 0)
+          .map((producto) => ({
+            ...producto,
+            vendidas: bd.detalles
+              .filter(
+                (detalle) =>
+                  detalle.productoId === producto.id && pedidosPagados.has(detalle.pedidoId),
+              )
+              .reduce((total, detalle) => total + detalle.cantidad, 0),
+          })),
+        afectadas: 0,
+      };
+    }
     const cupon = leerCupon(sql, datos, bd.pedidos);
     if (cupon) return { filas: cupon.rows, afectadas: 0 };
     const lectura = leerPedidos(sql, datos, bd.pedidos, bd.detalles);
