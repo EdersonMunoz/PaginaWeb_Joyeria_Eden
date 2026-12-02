@@ -4,38 +4,41 @@ Bienvenidos al repositorio de **Joyería y Perfumería Edén**, el espacio digit
 
 ## 🌟 Características Principales
 
-* **Catálogo interactivo:** Navegación por colecciones (anillos, collares, pulseras, relojes).
+* **Catálogo interactivo:** Navegación, búsqueda y filtros por categoría y precio.
+* **Los más vendidos:** El inicio muestra los 3 productos que más se han vendido, calculados con los pedidos pagados.
+* **Carrito de compras:** Gestión de productos, cupón de descuento y cálculo de montos. El carrito se conserva al recargar la página, por cuenta.
+* **Compra y comprobante:** Pago con validación en el servidor y comprobante descargable.
+* **Historial de pedidos:** El cliente consulta sus pedidos, ve el detalle de cada uno y puede volver a comprar.
+* **Gestión de usuarios:** Registro, inicio de sesión y ajustes de cuenta, con interfaces separadas para cliente y administrador.
+* **Gestión de productos:** Registro, modificación, activación e inactivación de productos por parte del administrador.
+* **Atención al cliente:** Botón de WhatsApp para hablar con un asesor.
 * **Diseño Responsive:** Optimizado para dispositivos móviles, tablets y escritorio.
-* **Carrito de compras:** Gestión sencilla de productos y cálculo de montos.
-* **Formulario de contacto:** Atención personalizada para clientes y piezas a medida.
-* **Gestión de usuarios:** Registro, edición y eliminación de cuentas, con interfaces separadas para usuario y administrador.
-* **Gestión de productos:** Registro, modificación y eliminación de productos por parte del administrador.
-* **Registro de ventas:** Generación de comprobante de compra.
-* **Asesoría vía chat** para atención al cliente.
 
 ## 🛠️ Tecnologías Utilizadas
 
-* **Frontend:** react
-* **Backend:**  Node.js + Express
-* **Base de Datos:** Oracle Database
+* **Frontend:** React 19 + Vite + React Router
+* **Backend:** Node.js + Express
+* **Base de Datos:** Oracle Database (fotos de productos en Oracle Cloud Object Storage)
+* **Pruebas:** `node --test` (Backend y Frontend)
 
 ## ⚙️ Funcionalidades del sistema
 
-**Usuario / Administrador**
-- Registrar usuario
-- Eliminar usuario
-- Modificar datos del usuario
-- Asesorar vía chat al usuario
-- Interfaz para usuario
-- Interfaz para administrador
+**Cuentas (Épica 2)**
+- Registrar cuenta, iniciar sesión y cerrar sesión
+- Modificar los datos de la cuenta y desactivarla
+- Interfaz para cliente e interfaz para administrador
 
-**Productos y ventas**
-- Registrar producto
-- Comprar producto
-- Eliminar producto
-- Modificar productos
-- Añadir productos al carrito de compras
-- Registrar ventas (comprobante)
+**Productos (Épica 1)**
+- Registrar, modificar, activar e inactivar productos (administrador)
+- Consultar el catálogo con búsqueda y filtros
+
+**Compras (Épica 3)**
+- Añadir productos al carrito, cambiar cantidades y aplicar un cupón
+- Procesar la compra y consultar el comprobante
+
+**Atención al cliente (Épica 4)**
+- Botón de WhatsApp para comunicarse con un asesor
+- Historial de pedidos, detalle de un pedido y «Volver a comprar»
 
 ## 🚀 Instalación, configuración y ejecución
 
@@ -44,9 +47,10 @@ Requisitos: Node.js 20 o superior y una base de datos Oracle (la compartida de O
 **1. Base de datos**
 
 - Base nueva y vacía (Oracle local): ejecutar en SQL Developer, como el usuario `eden` y con F5,
-  `Backend/db/01_tablas.sql`, `Backend/db/02_datos.sql` y `Backend/db/06_migracion_sprint3_compras.sql`.
-- Base que ya tiene datos (la de la nube): **solo** `Backend/db/06_migracion_sprint3_compras.sql`.
-  No borra nada. ⚠️ No ejecutar `01_tablas.sql` ahí: ese script borra las tablas.
+  `Backend/db/01_tablas.sql`, `Backend/db/02_datos.sql`, `Backend/db/06_migracion_sprint3_compras.sql` y
+  `Backend/db/07_migracion_cupones.sql` (en ese orden).
+- Base que ya tiene datos (la de la nube): **solo** las migraciones `06_migracion_sprint3_compras.sql` y
+  `07_migracion_cupones.sql`. No borran nada. ⚠️ No ejecutar `01_tablas.sql` ahí: ese script borra las tablas.
 
 **2. Backend** (puerto 3001)
 
@@ -62,15 +66,21 @@ npm start
 ```powershell
 cd Frontend
 npm install
+copy .env.example .env     # número de WhatsApp del asesor (VITE_WHATSAPP_NUMERO); el .env no se sube a GitHub
 npm run dev
 ```
+
+Para probar la versión compilada: `npm run build` y `npm run preview` (puerto 4173).
 
 **4. Pruebas**
 
 ```powershell
-cd Backend;  npm test          # 160 pruebas, no necesitan Oracle
-cd Frontend; npm test; npm run lint; npm run build
+cd Backend;  npm test          # 185 pruebas, no necesitan Oracle
+cd Frontend; npm test          # 64 pruebas
+cd Frontend; npm run lint; npm run build
 ```
+
+Las pruebas del Backend usan un Oracle simulado en memoria; no reemplazan una prueba contra el Oracle real (`npm run prueba:oracle`).
 
 Más detalle en [`Backend/README.md`](Backend/README.md).
 
@@ -83,6 +93,31 @@ Flujo: **Catálogo → Carrito → Procesar compra → Actualizar inventario →
 - La compra se guarda en una sola transacción (pedido + detalle + inventario): o queda todo o no queda nada.
 - El comprobante se muestra y se descarga (SVG) con los datos guardados en la base.
 - La compra requiere una sesión iniciada y queda asociada a la cuenta autenticada.
+
+## 💬 Sprint 4 · Atención al cliente
+
+- **WhatsApp:** botón flotante en Inicio, Catálogo y Carrito que abre el chat con el asesor (número y mensaje en el `.env` del Frontend).
+- **Historial de pedidos:** lista los pedidos de la cuenta, del más reciente al más antiguo, con el botón «Ver más detalles».
+- **Detalle del pedido:** recibo con productos, precios de la compra, descuento, método de pago y descarga.
+- **Volver a comprar:** agrega al carrito los productos del pedido que aún tienen stock y están activos, y avisa de los que no.
+
+## 🔧 Mejoras posteriores a la versión 1.3.0
+
+Defectos y ajustes que se encontraron después del Sprint 4 y que no pertenecen a ninguna historia de usuario:
+
+- **Carrito persistente:** el carrito y el cupón se guardaban solo en memoria y se perdían al recargar. Ahora se guardan en el navegador, por cuenta de cliente.
+- **Los más vendidos del inicio:** la sección mostraba productos fijos. Ahora consulta `GET /api/productos/mas-vendidos` y muestra los 3 productos con más unidades vendidas en pedidos pagados. El botón «+» de la tarjeta agrega al carrito (cliente), abre el detalle (visitante) o no hace nada (administrador).
+
+Sus pruebas están en [`docs/pruebas/Mejoras-Post-v1.3.0`](docs/pruebas/Mejoras-Post-v1.3.0).
+
+## 📚 Documentación
+
+| Carpeta | Contenido |
+|---|---|
+| [`docs/gestion`](docs/gestion) | Backlog, historias de usuario por épica, story mapping, planning poker y matriz de riesgos |
+| [`docs/procesos`](docs/procesos) | Procesos del negocio |
+| [`docs/figmas`](docs/figmas) | Prototipos de pantalla por sprint (`sprint1` a `sprint4`) |
+| [`docs/pruebas`](docs/pruebas) | Pruebas unitarias y funcionales de cada sprint (`Sprint1-…` a `Sprint4-…`), pruebas de seguridad del Sprint 2 y de las mejoras posteriores |
 
 ## 👥 Equipo de desarrollo
 
