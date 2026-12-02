@@ -1,4 +1,4 @@
-# Pruebas funcionales · Sprint 2 · HE2 · Iteración 2
+# Pruebas funcionales · Sprint 2 · Iteración 2
 
 Ejecutadas el 18/11/2026 sobre `v1.1.1-rc.1`. Se repitieron los 25 casos que no pasaron en la iteración 1.
 

@@ -114,7 +114,7 @@ Sus pruebas están en [`docs/pruebas/Mejoras-Post-v1.3.0`](docs/pruebas/Mejoras-
 
 | Carpeta | Contenido |
 |---|---|
-| [`docs/gestion`](docs/gestion) | Backlog, historias de usuario por épica, story mapping, planning poker y matriz de riesgos |
+| [`docs/gestion`](docs/gestion) | Backlog, historias de usuario por épica, story mapping, planning poker, matriz de riesgos y el [documento de cierre del proyecto](docs/gestion/Cierre_del_proyecto.md) |
 | [`docs/procesos`](docs/procesos) | Procesos del negocio |
 | [`docs/figmas`](docs/figmas) | Prototipos de pantalla por sprint (`sprint1` a `sprint4`) |
 | [`docs/pruebas`](docs/pruebas) | Pruebas unitarias y funcionales de cada sprint (`Sprint1-…` a `Sprint4-…`), pruebas de seguridad del Sprint 2 y de las mejoras posteriores |
