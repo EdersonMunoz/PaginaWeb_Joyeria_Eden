@@ -1,16 +1,19 @@
-# Backend · Joyería y Perfumería EDEN (Épica 1: productos · Sprint 2: cuentas · Sprint 3: carrito, compra y comprobante)
+# Backend · Joyería y Perfumería EDEN
 
-Node.js + Express + Oracle. El frontend (`../eden`) lo usa en `http://localhost:3001`.
+Épica 1: productos · Sprint 2: cuentas · Sprint 3: carrito, compra y comprobante · Sprint 4: historial de pedidos · Mejoras: «Los más vendidos»
+
+Node.js + Express 5 + Oracle. El frontend (`../Frontend`) lo usa en `http://localhost:3001`.
 
 ```
-backend/
+Backend/
 ├── servidor.js     arranca todo (una línea por página)
 ├── baseDatos.js    conexión a la base (ejecutar) y transacciones (enTransaccion)
 ├── sesion.js       tokens de sesión y permisos
 ├── validar.js      reglas de los campos del producto
 ├── validarCompra.js reglas de la compra: métodos de pago, dirección, cupón y cálculo del total  (Sprint 3)
 ├── pedidos.js      consultas de PEDIDO y DETALLE_PEDIDO; registra la compra en UNA transacción   (Sprint 3)
-├── subirFoto.js    guarda la foto
+├── subirFoto.js    recibe la foto del formulario
+├── almacenFotos.js sube la foto al bucket de Oracle Cloud (en la base solo queda el nombre)
 ├── rutas/          aquí trabaja cada integrante
 │   ├── registrarProducto.js   HU1
 │   ├── modificarProducto.js   HU2
@@ -18,21 +21,28 @@ backend/
 │   ├── gestionarEstado.js     HU4
 │   ├── autenticacion.js       Sprint 2 · registro, login y ajustes de cuenta
 │   ├── procesarCompra.js      Sprint 3 · HE3-HU6 procesar compra
-│   └── consultarComprobante.js Sprint 3 · HE3-HU6 (comprobante de la compra)
+│   ├── consultarComprobante.js Sprint 3 · HE3-HU6 (comprobante de la compra)
+│   └── consultarHistorial.js  Sprint 4 · HE4-HU2 (historial de pedidos)
 ├── db/             tablas y datos de prueba
 │   ├── 00_usuario.sql   solo si usan Oracle XE instalado (con Docker no hace falta)
-│   ├── 01_tablas.sql    tablas, secuencias y triggers
-│   ├── 02_datos.sql     productos de prueba
+│   ├── 00_usuario_nube.sql  crea el usuario eden en Oracle Cloud (una sola vez, como ADMIN)
+│   ├── 01_tablas.sql    tablas, secuencias y triggers (borra lo que exista)
+│   ├── 02_datos.sql     cuentas demo, categorías y productos de prueba
+│   ├── 03_agregar_identificacion.sql  solo bases locales antiguas (en la nube no hace falta)
+│   ├── 03_fotos.js      sube las fotos de prueba al bucket (npm run fotos)
+│   ├── 04_usuarios_nube.sql  tabla USUARIO en una base de la nube que ya tenía productos
+│   ├── 05_restricciones_usuario.sql  unicidad de identificación, usuario y correo (revisar duplicados antes)
 │   ├── 06_migracion_sprint3_compras.sql   Sprint 3: tablas PEDIDO y DETALLE_PEDIDO (NO borra nada)
 │   └── 07_migracion_cupones.sql           Sprint 3: tabla CUPON e índice de usos (NO borra nada)
 ├── pruebas/        pruebas automáticas (npm test)
-├── fotos/          fotos que sube el admin
 └── prueba.js       prueba automática de las 4 historias
 ```
 
 ## 1. Base de datos Oracle (una sola vez)
 
-Con Docker Desktop abierto, en PowerShell:
+Hay dos opciones: **Oracle Cloud** (la base compartida del equipo, con las fotos en un bucket; los datos de conexión van en el `.env`) o **Oracle local en Docker**, que es la que se explica aquí. Para Oracle Cloud se crea el usuario con `db/00_usuario_nube.sql` y se completan `DB_CONEXION`, `DB_WALLET` y `DB_WALLET_CLAVE` en el `.env`.
+
+Oracle local, con Docker Desktop abierto, en PowerShell:
 
 ```powershell
 docker run -d --name eden-oracle -p 1522:1521 -e ORACLE_PASSWORD=admin123 -e APP_USER=eden -e APP_USER_PASSWORD=eden123 gvenzl/oracle-free:23-slim
@@ -65,9 +75,9 @@ Los otros días solo hay que encender el contenedor: `docker start eden-oracle`.
 ## 2. Encender el backend
 
 ```powershell
-cd backend
+cd Backend
 npm install
-copy .env.ejemplo .env
+copy .env.ejemplo .env     # y completar los datos de la base
 npm start
 ```
 
@@ -76,7 +86,7 @@ Debe decir **"Conectado a Oracle"** y **"Backend EDEN escuchando en http://local
 Para comprobar las 4 historias, con el backend encendido, en otra terminal:
 
 ```powershell
-cd backend
+cd Backend
 npm run prueba
 ```
 
@@ -86,7 +96,7 @@ La prueba crea productos con referencia `TST…`. Para borrarlos, en SQL Develop
 ## 3. Encender el frontend
 
 ```powershell
-cd eden
+cd Frontend
 npm install
 npm run dev
 ```
@@ -110,11 +120,13 @@ Ctrl+C en las terminales del frontend y del backend, y luego `docker stop eden-o
 | HE3-HU5 | `POST /api/pedidos/cupon` | Requiere sesión; valida vigencia, uso por cuenta y límite global: `{ "codigo": "PROMO2026" }` → `{ "cupon": { "codigo", "porcentaje" } }` |
 | HE3-HU6 | `POST /api/pedidos` | Requiere sesión; procesa la compra (pago simulado), descuenta el inventario y devuelve el comprobante |
 | HE3-HU6 (comprobante de la compra) | `GET /api/pedidos/:numero` | Requiere sesión; vuelve a consultar el comprobante solo para su dueño |
+| HE4-HU2 | `GET /api/pedidos` | Requiere sesión de cliente; lista los pedidos de su cuenta, del más reciente al más antiguo |
+| Mejora | `GET /api/productos/mas-vendidos?limite=3` | Público; los productos más vendidos (ver abajo) |
 
 ## Sprint 3 · Carrito, compra y comprobante
 
-El carrito sigue viviendo en la página (en memoria). El backend hace la validación definitiva
-cuando el cliente pulsa **Pagar**.
+El carrito vive en la página y se guarda por cuenta en el navegador (ver `../Frontend/README.md`);
+el backend no lo almacena. Hace la validación definitiva cuando el cliente pulsa **Pagar**.
 
 ### `POST /api/pedidos`
 
@@ -198,12 +210,31 @@ Solo responde al usuario dueño del pedido según su token; en cualquier otro ca
    (Sprint 1) deja el producto Inactivo.
 5. `COMMIT`. Cualquier error en cualquier paso deshace todo.
 
+## Sprint 4 y mejoras
+
+### `GET /api/pedidos` (historial)
+
+Requiere `Authorization: Bearer <token>` de un cliente y responde `{ "pedidos": [...] }` con número,
+cantidad de productos y fecha, del más reciente al más antiguo. El id de la cuenta sale del token,
+nunca de la dirección ni del cuerpo; sin pedidos responde `{ "pedidos": [] }`; el administrador
+recibe 403 y sin sesión 401. El detalle de un pedido usa `GET /api/pedidos/:numero`.
+
+### `GET /api/productos/mas-vendidos?limite=3`
+
+Devuelve `{ "productos": [...] }` con los productos **Activos y con stock** que más unidades han
+vendido, contando solo pedidos en estado **Pagado**:
+
+- Orden: más vendidos primero; en un empate gana el producto con id menor.
+- Si hay menos productos con ventas que el límite, completa con productos activos sin ventas,
+  empezando por los ids más altos.
+- `limite` por defecto 3, máximo 10; un valor inválido o mayor al máximo usa el 3.
+
 ## Pruebas automáticas
 
 ```powershell
-cd backend
-npm test                 # todas (no necesitan Oracle ni el archivo .env)
-node --test pruebas/HE3-S3.test.js     # solo las del Sprint 3
+cd Backend
+npm test                 # todas (185; no necesitan Oracle ni el archivo .env)
+node --test pruebas/HE3-S3.test.js     # solo las del Sprint 3 (igual con HE1-S1, HE2-S2, HE4-S4 y mas-vendidos)
 npm run prueba:oracle    # OPCIONAL: Sprint 3 contra el Oracle real (ver abajo)
 ```
 
@@ -231,5 +262,5 @@ npm run prueba:oracle    # OPCIONAL: Sprint 3 contra el Oracle real (ver abajo)
 - **El puerto 1521 ya está ocupado** al crear el contenedor: por eso usamos `-p 1522:1521`.
 - **Al pagar sale "Error interno del servidor"** y en la terminal del backend aparece
   `ORA-00942` o `ORA-02289`: falta ejecutar `db/06_migracion_sprint3_compras.sql`.
-- **`npm install` falla**: revisen que están dentro de la carpeta `backend`.
+- **`npm install` falla**: revisen que están dentro de la carpeta `Backend`.
 - En Windows con OneDrive, usen `npm start` (no `npm run dev`) si el servidor se reinicia solo.
