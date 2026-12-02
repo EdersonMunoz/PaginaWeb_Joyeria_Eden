@@ -27,3 +27,5 @@ Se repitieron los 2 casos que fueron NOK en la [Iteración 1](Pruebas_Funcionale
 | Estado final (último resultado de cada caso) | 42 | 42 | 0 | 100 % |
 
 Con esto quedan cerradas las pruebas funcionales de la Épica 1.
+
+La numeración de las historias en los Excel (HU4 para inactivar y activar) difiere de la de las especificaciones finales (HE1-HU5); la explicación está en la [Iteración 1](Pruebas_Funcionales_Sprint1_Iteracion1.md#nota-sobre-la-numeración-de-las-historias).

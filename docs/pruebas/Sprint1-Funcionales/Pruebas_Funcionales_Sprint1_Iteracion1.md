@@ -21,6 +21,10 @@ Se ejecutaron 4 historias de usuario (HU1 a HU4) y 42 casos de prueba. 40 casos 
 | HU4 Activar e inactivar | 9 | 7 | 2 | 77,8 % |
 | **Total** | **42** | **40** | **2** | **95,2 %** |
 
+## Nota sobre la numeración de las historias
+
+En los Excel de esta épica el catálogo aparece como una sola historia (HU3) y la de inactivar y activar productos como HE1-HU4. En las especificaciones finales (`docs/gestion/Historias_De_Usuario Epica 1.xlsx`) el catálogo tiene dos historias, HE1-HU3 para el cliente y HE1-HU4 para el administrador, y la de inactivar y activar productos es HE1-HU5 (HE1-HU5-CA005). Los resultados no cambian; solo cambia la numeración.
+
 ## Hallazgos
 
 Están detallados en la hoja "Reporte" del Excel.
